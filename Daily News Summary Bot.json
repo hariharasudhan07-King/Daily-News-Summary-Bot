@@ -1,0 +1,221 @@
+{
+  "name": "Daily News Summary Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "7c59a658-e8e4-4312-9784-18de32b9409f",
+      "name": "Every Morning 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "options": {}
+      },
+      "id": "ac2712bb-a9fe-4014-ad84-550aaf4351cf",
+      "name": "Read Tech News RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "id": "995a3366-9e64-4fa3-872b-80d88aae5c37",
+      "name": "Keep Top 5",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        448,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "stories",
+        "options": {}
+      },
+      "id": "1b18bb73-930c-41d8-a71e-a3038cdb001b",
+      "name": "Combine Stories",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        672,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarise these top 5 tech news stories:\n{{ JSON.stringify($json.stories.map(s => ({ title: s.title, summary: s.contentSnippet, link: s.link }))) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You write a concise daily news digest. Start with the line \"Daily Tech News\". Then list each story as a numbered item: the title, followed by 1-2 short bullet points (start with a dash), then the link. Use plain text only, no markdown, no HTML, no angle brackets."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "4f09a2cc-47a3-48fd-98f4-6410aa4882ce",
+      "name": "Summarise Stories",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-6.2-sol"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "2f0ac73b-4a0a-461c-8dff-810301f8257c",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        352
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "harishravichandran31@gmail.com",
+        "subject": "Daily Tech News Summary",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2ffcfb4f-6acc-48b7-b1f2-0d5835a3d00f",
+      "name": "Email Daily Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        336
+      ],
+      "webhookId": "eb688b34-7a9e-4a33-b829-a339fe5fb1cd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WReA3QBRA3Y4vsyZ",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Morning 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Read Tech News RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Tech News RSS": {
+      "main": [
+        [
+          {
+            "node": "Keep Top 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Top 5": {
+      "main": [
+        [
+          {
+            "node": "Combine Stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Stories": {
+      "main": [
+        [
+          {
+            "node": "Summarise Stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise Stories": {
+      "main": [
+        [
+          {
+            "node": "Email Daily Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarise Stories",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "bc5ee6a9-9f5e-46d4-a952-15dcfdc6183e",
+  "meta": {
+    "instanceId": "c3d464fdf30289241fb09b511aa10c7c0b5ed9479bfe35643ecf0e82ee2bb4b3"
+  },
+  "nodeGroups": [],
+  "id": "8mykIFYlwo6VQZla",
+  "tags": []
+}
